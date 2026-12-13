@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live clock</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a single round analog clock centred on a transparent page. The SVG sizes itself to the smaller side of the frame. */
+:root { color-scheme: light dark; }
+:root {
+  --navy: #1e1b4b;
+  --indigo: #4f46e5;
+  --violet: #8b5cf6;
+  --coral: #ff6b4a;
+  --face-top: #ffffff;
+  --face-bottom: #e9ebff;
+  --mute: #6a6da8;
+  --font-num: "Outfit", system-ui, sans-serif;
+  --font-ui: "Space Grotesk", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  background: transparent; color: var(--navy); margin: 0; min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding-block: 12px;
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+}
+.clock { display: block; width: min(calc(100vw - 24px), calc(100vh - 24px), 560px); height: auto; aspect-ratio: 1; overflow: visible;
+  filter: drop-shadow(0 8px 14px rgba(30,27,75,0.28)); }
+.hands { filter: drop-shadow(0 1.2px 1.4px rgba(30,27,75,0.35)); }
+.num { font-family: var(--font-num); font-weight: 600; fill: var(--navy); text-anchor: middle; dominant-baseline: central; }
+.city { font-family: var(--font-ui); font-weight: 600; font-size: 5px; letter-spacing: 1.6px; fill: var(--mute); text-anchor: middle; }
+.pill-t { font-family: var(--font-ui); font-weight: 600; font-size: 9.5px; letter-spacing: 0.6px; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+.pill-ap { font-family: var(--font-ui); font-weight: 600; font-size: 5px; letter-spacing: 0.8px; fill: #c7c9ff; }
+.date { font-family: var(--font-ui); font-weight: 500; font-size: 5.2px; letter-spacing: 1.1px; fill: var(--mute); text-anchor: middle; }
+</style>
+</head>
+<body>
+<svg class="clock" viewBox="0 0 200 200" role="img" aria-label="Analog clock showing the current time in Dhaka">
+  <defs>
+    <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6d63f2"></stop>
+      <stop offset="100%" stop-color="#8b5cf6"></stop>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"></stop>
+      <stop offset="100%" stop-color="#e6e9ff"></stop>
+    </linearGradient>
+    <radialGradient id="gloss" cx="50%" cy="22%" r="60%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"></stop>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"></stop>
+    </radialGradient>
+  </defs>
+  <circle cx="100" cy="100" r="99" fill="url(#bezel)"></circle>
+  <circle cx="100" cy="100" r="93.5" fill="#ffffff" fill-opacity="0.55"></circle>
+  <circle cx="100" cy="100" r="91" fill="url(#face)"></circle>
+  <circle cx="100" cy="100" r="91" fill="url(#gloss)"></circle>
+  <g id="marks"></g>
+  <text class="city" x="100" y="66">DHAKA</text>
+  <rect x="68" y="119" width="64" height="21" rx="10.5" fill="#1e1b4b"></rect>
+  <text class="pill-t" id="digital" x="94" y="130">00:00</text>
+  <text class="pill-ap" id="ap" x="116" y="132">AM</text>
+  <text class="date" id="date" x="100" y="156">SUN 13 DEC</text>
+  <g class="hands">
+    <line id="hourHand" x1="100" y1="106" x2="100" y2="58" stroke="#1e1b4b" stroke-width="5" stroke-linecap="round"></line>
+    <line id="minHand" x1="100" y1="108" x2="100" y2="32" stroke="#1e1b4b" stroke-width="3.4" stroke-linecap="round"></line>
+    <g id="secHand">
+      <line x1="100" y1="116" x2="100" y2="22" stroke="#ff6b4a" stroke-width="1.5" stroke-linecap="round"></line>
+      <circle cx="100" cy="116" r="2.2" fill="#ff6b4a"></circle>
+    </g>
+    <circle cx="100" cy="100" r="4.6" fill="#1e1b4b"></circle>
+    <circle cx="100" cy="100" r="2.1" fill="#ff6b4a"></circle>
+  </g>
+</svg>
+
+<script>
+(function () {
+  var TZ = "Asia/Dhaka";
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  var p2 = function (n) { return n < 10 ? "0" + n : "" + n; };
+  var q = new URLSearchParams(location.search);
+
+  // Optional settings from the link: ?bg=191919 fills the page colour, ?h=24 shows 24-hour digital time.
+  var bgParam = q.get("bg");
+  try { if (bgParam && /^[0-9a-fA-F]{3,8}$/.test(bgParam)) document.documentElement.style.background = "#" + bgParam; } catch (e) {}
+  var h24 = q.get("h") === "24";
+
+  // Minute ticks, hour ticks and the four big numerals.
+  var marks = $("marks");
+  function el(name, attrs) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  for (var i = 0; i < 60; i++) {
+    var a = i * 6 * Math.PI / 180, big = i % 5 === 0;
+    var r1 = 86.5, r2 = big ? 78.5 : 82.5;
+    marks.appendChild(el("line", {
+      x1: 100 + r1 * Math.sin(a), y1: 100 - r1 * Math.cos(a), x2: 100 + r2 * Math.sin(a), y2: 100 - r2 * Math.cos(a),
+      stroke: big ? "#1e1b4b" : "#8f93c4", "stroke-width": big ? 2 : 0.9, "stroke-linecap": "round"
+    }));
+  }
+  [[12, 0], [3, 90], [6, 180], [9, 270]].forEach(function (n) {
+    var a = n[1] * Math.PI / 180, t = el("text", { class: "num", x: 100 + 66 * Math.sin(a), y: 100 - 66 * Math.cos(a), "font-size": 17 });
+    t.textContent = n[0]; marks.appendChild(t);
+  });
+
+  var fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ, hourCycle: "h23", weekday: "short", day: "numeric", month: "short",
+    hour: "2-digit", minute: "2-digit", second: "2-digit"
+  });
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function frame() {
+    var d = new Date();
+    var p = fmt.formatToParts(d).reduce(function (a, x) { a[x.type] = x.value; return a; }, {});
+    var h = +p.hour, m = +p.minute, s = +p.second + (still ? 0 : d.getMilliseconds() / 1000);
+    var sd = s * 6, md = (m + s / 60) * 6, hd = ((h % 12) + m / 60 + s / 3600) * 30;
+    $("secHand").setAttribute("transform", "rotate(" + sd.toFixed(2) + " 100 100)");
+    $("minHand").setAttribute("transform", "rotate(" + md.toFixed(2) + " 100 100)");
+    $("hourHand").setAttribute("transform", "rotate(" + hd.toFixed(2) + " 100 100)");
+    var hh = h24 ? h : (h % 12 || 12);
+    $("digital").textContent = p2(hh) + ":" + p2(m);
+    $("ap").textContent = h24 ? "24H" : (h >= 12 ? "PM" : "AM");
+    $("date").textContent = (p.weekday + " " + p.day + " " + p.month).toUpperCase();
+    if (!still) requestAnimationFrame(frame);
+  }
+  frame();
+  if (still) setInterval(frame, 1000);
+})();
+</script>
+</body>
+</html>
