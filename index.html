@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Live clock</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&family=Orbitron:wght@600;700&display=swap">
 <style>
 /* Layout: a single round analog clock centred on a transparent page. The SVG sizes itself to the smaller side of the frame. */
 :root { color-scheme: light dark; }
@@ -18,6 +18,7 @@
   --mute: #6a6da8;
   --font-num: "Outfit", system-ui, sans-serif;
   --font-ui: "Space Grotesk", system-ui, sans-serif;
+  --font-lcd: "Orbitron", ui-monospace, "SF Mono", Menlo, monospace;
 }
 * { box-sizing: border-box; }
 body {
@@ -32,9 +33,13 @@ body {
 .hands { filter: drop-shadow(0 1.2px 1.4px rgba(30,27,75,0.35)); }
 .num { font-family: var(--font-num); font-weight: 600; fill: var(--navy); text-anchor: middle; dominant-baseline: central; }
 .city { font-family: var(--font-ui); font-weight: 600; font-size: 5px; letter-spacing: 1.6px; fill: var(--mute); text-anchor: middle; }
-.pill-t { font-family: var(--font-ui); font-weight: 600; font-size: 9.5px; letter-spacing: 0.6px; fill: #fff; text-anchor: middle; dominant-baseline: central; }
-.pill-ap { font-family: var(--font-ui); font-weight: 600; font-size: 5px; letter-spacing: 0.8px; fill: #c7c9ff; }
-.date { font-family: var(--font-ui); font-weight: 500; font-size: 5.2px; letter-spacing: 1.1px; fill: var(--mute); text-anchor: middle; }
+.pill-t { font-family: var(--font-lcd); font-weight: 700; font-size: 11.5px; letter-spacing: 0.8px; fill: #fff; text-anchor: start; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.pill-s { font-family: var(--font-lcd); font-weight: 700; font-size: 7px; letter-spacing: 0.4px; fill: #ff8a6b; text-anchor: start; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.pill-ap { font-family: var(--font-lcd); font-weight: 600; font-size: 3.8px; letter-spacing: 0.9px; fill: #b9bdfa; text-anchor: start; dominant-baseline: central; }
+.cal { filter: drop-shadow(0 1px 1.5px rgba(30,27,75,0.28)); }
+.cal-m { font-family: var(--font-ui); font-weight: 700; font-size: 4.4px; letter-spacing: 1.5px; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+.cal-d { font-family: var(--font-num); font-weight: 700; font-size: 13.5px; fill: var(--coral); text-anchor: middle; }
+.cal-w { font-family: var(--font-ui); font-weight: 700; font-size: 3.6px; letter-spacing: 1.2px; fill: var(--indigo); text-anchor: middle; dominant-baseline: central; }
 </style>
 </head>
 <body>
@@ -48,6 +53,10 @@ body {
       <stop offset="0%" stop-color="#ffffff"></stop>
       <stop offset="100%" stop-color="#e6e9ff"></stop>
     </linearGradient>
+    <linearGradient id="pillg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#37338f"></stop>
+      <stop offset="100%" stop-color="#1b1844"></stop>
+    </linearGradient>
     <radialGradient id="gloss" cx="50%" cy="22%" r="60%">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"></stop>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"></stop>
@@ -58,11 +67,15 @@ body {
   <circle cx="100" cy="100" r="91" fill="url(#face)"></circle>
   <circle cx="100" cy="100" r="91" fill="url(#gloss)"></circle>
   <g id="marks"></g>
-  <text class="city" x="100" y="66">DHAKA</text>
-  <rect x="68" y="119" width="64" height="21" rx="10.5" fill="#1e1b4b"></rect>
-  <text class="pill-t" id="digital" x="94" y="130">00:00</text>
-  <text class="pill-ap" id="ap" x="116" y="132">AM</text>
-  <text class="date" id="date" x="100" y="156">SUN 13 DEC</text>
+  <g class="cal">
+    <rect x="78" y="52" width="44" height="32" rx="6.5" fill="#ffffff" stroke="#d6d9ff" stroke-width="0.5"></rect>
+    <path d="M78 61 V58.5 A6.5 6.5 0 0 1 84.5 52 H115.5 A6.5 6.5 0 0 1 122 58.5 V61 Z" fill="#1e1b4b"></path>
+    <rect x="89.4" y="49.6" width="2" height="4.6" rx="1" fill="#1e1b4b" stroke="#ffffff" stroke-width="0.45"></rect>
+    <rect x="108.6" y="49.6" width="2" height="4.6" rx="1" fill="#1e1b4b" stroke="#ffffff" stroke-width="0.45"></rect>
+    <text class="cal-m" id="dm" x="100" y="56.7">DEC</text>
+    <text class="cal-d" id="dn" x="100" y="73.6">13</text>
+    <text class="cal-w" id="wd" x="100" y="79.8">SUNDAY</text>
+  </g>
   <g class="hands">
     <line id="hourHand" x1="100" y1="106" x2="100" y2="58" stroke="#1e1b4b" stroke-width="5" stroke-linecap="round"></line>
     <line id="minHand" x1="100" y1="108" x2="100" y2="32" stroke="#1e1b4b" stroke-width="3.4" stroke-linecap="round"></line>
@@ -72,6 +85,13 @@ body {
     </g>
     <circle cx="100" cy="100" r="4.6" fill="#1e1b4b"></circle>
     <circle cx="100" cy="100" r="2.1" fill="#ff6b4a"></circle>
+  </g>
+  <g id="pill">
+    <rect id="pillBox" x="58" y="121" width="84" height="29" rx="14.5" fill="url(#pillg)" stroke="#ffffff" stroke-opacity="0.2" stroke-width="0.6"></rect>
+    <rect id="pillSep" x="110" y="128" width="0.7" height="15" rx="0.35" fill="#ffffff" fill-opacity="0.22"></rect>
+    <text class="pill-t" id="digital" x="68" y="135.5">00:00</text>
+    <text class="pill-s" id="secs" x="115" y="132.4">00</text>
+    <text class="pill-ap" id="ap" x="115" y="141.4">AM</text>
   </g>
 </svg>
 
@@ -105,10 +125,22 @@ body {
   });
 
   var fmt = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TZ, hourCycle: "h23", weekday: "short", day: "numeric", month: "short",
+    timeZone: TZ, hourCycle: "h23", weekday: "long", day: "numeric", month: "short",
     hour: "2-digit", minute: "2-digit", second: "2-digit"
   });
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Centre the pill and size it to the width of its text once the font is in.
+  function layoutPill() {
+    var t = $("digital"), sx = $("secs"), ap = $("ap");
+    var tw = t.getBBox().width, rw = Math.max(sx.getBBox().width, ap.getBBox().width);
+    var pad = 10, gap = 7, total = pad + tw + gap + 0.7 + gap + rw + pad, x0 = 100 - total / 2;
+    $("pillBox").setAttribute("x", x0); $("pillBox").setAttribute("width", total);
+    t.setAttribute("x", x0 + pad);
+    var sepX = x0 + pad + tw + gap;
+    $("pillSep").setAttribute("x", sepX);
+    sx.setAttribute("x", sepX + 0.7 + gap); ap.setAttribute("x", sepX + 0.7 + gap);
+  }
 
   function frame() {
     var d = new Date();
@@ -119,12 +151,18 @@ body {
     $("minHand").setAttribute("transform", "rotate(" + md.toFixed(2) + " 100 100)");
     $("hourHand").setAttribute("transform", "rotate(" + hd.toFixed(2) + " 100 100)");
     var hh = h24 ? h : (h % 12 || 12);
-    $("digital").textContent = p2(hh) + ":" + p2(m);
+    var tt = p2(hh) + ":" + p2(m), ss = p2(Math.floor(s));
+    if ($("digital").textContent !== tt) $("digital").textContent = tt;
+    if ($("secs").textContent !== ss) $("secs").textContent = ss;
     $("ap").textContent = h24 ? "24H" : (h >= 12 ? "PM" : "AM");
-    $("date").textContent = (p.weekday + " " + p.day + " " + p.month).toUpperCase();
+    $("wd").textContent = p.weekday.toUpperCase();
+    $("dn").textContent = p.day;
+    $("dm").textContent = p.month.toUpperCase();
     if (!still) requestAnimationFrame(frame);
   }
   frame();
+  layoutPill();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutPill);
   if (still) setInterval(frame, 1000);
 })();
 </script>
