@@ -3,167 +3,188 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Live clock</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&family=Orbitron:wght@600;700&display=swap">
+<title>Digital clock</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&display=swap">
 <style>
-/* Layout: a single round analog clock centred on a transparent page. The SVG sizes itself to the smaller side of the frame. */
+/* Layout: one wide indigo panel on a transparent page, scaled to fit its frame. Header row (city left, AM/PM right), three split-flap cards with labels, then the date. */
 :root { color-scheme: light dark; }
 :root {
-  --navy: #1e1b4b;
-  --indigo: #4f46e5;
-  --violet: #8b5cf6;
-  --coral: #ff6b4a;
-  --face-top: #ffffff;
-  --face-bottom: #e9ebff;
-  --mute: #6a6da8;
-  --font-num: "Outfit", system-ui, sans-serif;
-  --font-ui: "Space Grotesk", system-ui, sans-serif;
-  --font-lcd: "Orbitron", ui-monospace, "SF Mono", Menlo, monospace;
+  --panel-a: #2d2b78;
+  --panel-b: #15133b;
+  --card-top: #403fa3;
+  --card-bottom: #2f2d86;
+  --ink: #ffffff;
+  --accent: #ff7a59;
+  --mute: #a9acf0;
+  --font: "Orbitron", ui-monospace, "SF Mono", Menlo, monospace;
 }
 * { box-sizing: border-box; }
 body {
-  background: transparent; color: var(--navy); margin: 0; min-height: 100vh;
+  background: transparent; margin: 0; color: var(--ink); font-family: var(--font); min-height: 100vh;
   display: flex; align-items: center; justify-content: center;
   padding-block: 12px;
   padding-left: max(12px, env(safe-area-inset-left, 0px));
   padding-right: max(12px, env(safe-area-inset-right, 0px));
 }
-.clock { display: block; width: min(calc(100vw - 24px), calc(100vh - 24px), 560px); height: auto; aspect-ratio: 1; overflow: visible;
-  filter: drop-shadow(0 8px 14px rgba(30,27,75,0.28)); }
-.hands { filter: drop-shadow(0 1.2px 1.4px rgba(30,27,75,0.35)); }
-.num { font-family: var(--font-num); font-weight: 600; fill: var(--navy); text-anchor: middle; dominant-baseline: central; }
-.city { font-family: var(--font-ui); font-weight: 600; font-size: 5px; letter-spacing: 1.6px; fill: var(--mute); text-anchor: middle; }
-.pill-t { font-family: var(--font-lcd); font-weight: 700; font-size: 11.5px; letter-spacing: 0.8px; fill: #fff; text-anchor: start; dominant-baseline: central; font-variant-numeric: tabular-nums; }
-.pill-s { font-family: var(--font-lcd); font-weight: 700; font-size: 7px; letter-spacing: 0.4px; fill: #ff8a6b; text-anchor: start; dominant-baseline: central; font-variant-numeric: tabular-nums; }
-.pill-ap { font-family: var(--font-lcd); font-weight: 600; font-size: 3.8px; letter-spacing: 0.9px; fill: #b9bdfa; text-anchor: start; dominant-baseline: central; }
-.cal { filter: drop-shadow(0 1px 1.5px rgba(30,27,75,0.28)); }
-.cal-m { font-family: var(--font-ui); font-weight: 700; font-size: 4.4px; letter-spacing: 1.5px; fill: #fff; text-anchor: middle; dominant-baseline: central; }
-.cal-d { font-family: var(--font-num); font-weight: 700; font-size: 13.5px; fill: var(--coral); text-anchor: middle; }
-.cal-w { font-family: var(--font-ui); font-weight: 700; font-size: 3.6px; letter-spacing: 1.2px; fill: var(--indigo); text-anchor: middle; dominant-baseline: central; }
+.stage { flex: none; }
+.panel {
+  width: 610px; flex: none; transform-origin: top left; padding: 30px 34px 28px;
+  border-radius: 44px; border: 1px solid rgba(255,255,255,0.10);
+  background: linear-gradient(155deg, #2f2c86 0%, #1f1d5c 55%, #17154a 100%);
+  box-shadow: 0 24px 44px -14px rgba(10,8,40,0.7), inset 0 0 0 6px rgba(255,255,255,0.025), inset 0 1px 0 rgba(255,255,255,0.18);
+  display: flex; flex-direction: column; gap: 22px;
+}
+.head { display: flex; justify-content: space-between; align-items: center; }
+.city { font-size: 0.8rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink); font-weight: 700; }
+.city b { color: var(--ink); font-weight: 700; margin-right: 8px; }
+.ap { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; padding: 5px 14px; border-radius: 999px; background: var(--accent); color: #2a0f06; }
+.row { display: flex; align-items: flex-end; justify-content: center; gap: 12px; }
+.unit { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.unit small { font-size: 0.6rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--mute); font-weight: 600; }
+.colon { height: 190px; margin-bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.colon i { display: block; width: 10px; height: 10px;  border-radius: 50%; background: #c9cbff; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0.2; } }
+
+/* Split-flap card: static top (new) and bottom (old), plus two leaves: the old top folds down, then the new bottom drops in. */
+.flip { position: relative; width: 170px; height: 190px; border-radius: 32px; overflow: hidden; font-variant-numeric: tabular-nums; background: #2c2a82; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.13); }
+.half { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; }
+.half span { position: absolute; left: 0; right: 0; height: 190px; line-height: 190px; text-align: center; font-size: 5.6rem; font-weight: 800; letter-spacing: 0.01em; text-shadow: none; }
+.up, .fall { top: 0; background: transparent; }
+.down, .rise { bottom: 0; background: transparent; }
+.up span, .fall span { top: 0; }
+.down span, .rise span { bottom: 0; }
+.fall, .rise { display: none; }
+.fall { transform-origin: 50% 100%; z-index: 2; }
+.rise { transform-origin: 50% 0; z-index: 3; }
+.flip.go .fall { animation: fall 0.25s ease-in forwards; }
+.flip.go .rise { animation: rise 0.25s ease-out 0.25s both; }
+@keyframes fall { to { transform: rotateX(-90deg); } }
+@keyframes rise { from { transform: rotateX(90deg); } to { transform: rotateX(0deg); } }
+.flip::after { display: none; }
+.flip .half span { color: var(--accent); text-shadow: none; }
+.date { text-align: center; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--mute); }
+.date b { color: var(--ink); font-weight: 700; margin-right: 6px; }
+@media (prefers-reduced-motion: reduce) { .colon i { animation: none; } .flip.go .fall, .flip.go .rise { animation-duration: 0.01s; animation-delay: 0s; } }
+.unit.sec { gap: 12px; }
+.unit.sec .flip { width: 120px; height: 134px; border-radius: 26px; }
+
+.unit.sec .half span { height: 134px; line-height: 134px; font-size: 3.9rem; }
+.wx { display: flex; align-items: baseline; gap: 10px; }
+.wx b { font-size: 1.35rem; font-weight: 800; color: var(--ink); }
+.wx span { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--mute); }
+.hello { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink); }
+.hello i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: ping 2s ease-out infinite; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(255,122,89,0.6); } 70%, 100% { box-shadow: 0 0 0 10px rgba(255,122,89,0); } }
+.bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.09); overflow: hidden; margin: 0 6px; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width 1s linear; }
+.panel { animation: enter 0.8s cubic-bezier(.2,.8,.2,1) both, drift 16s ease-in-out infinite; background-size: 220% 220%; }
+@keyframes enter { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+@keyframes drift { 0%, 100% { background-position: 0% 0%; } 50% { background-position: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { .panel, .hello i { animation: none; } .bar i { transition: none; } }
 </style>
 </head>
 <body>
-<svg class="clock" viewBox="0 0 200 200" role="img" aria-label="Analog clock showing the current time in Dhaka">
-  <defs>
-    <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#6d63f2"></stop>
-      <stop offset="100%" stop-color="#8b5cf6"></stop>
-    </linearGradient>
-    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff"></stop>
-      <stop offset="100%" stop-color="#e6e9ff"></stop>
-    </linearGradient>
-    <linearGradient id="pillg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#37338f"></stop>
-      <stop offset="100%" stop-color="#1b1844"></stop>
-    </linearGradient>
-    <radialGradient id="gloss" cx="50%" cy="22%" r="60%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"></stop>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"></stop>
-    </radialGradient>
-  </defs>
-  <circle cx="100" cy="100" r="99" fill="url(#bezel)"></circle>
-  <circle cx="100" cy="100" r="93.5" fill="#ffffff" fill-opacity="0.55"></circle>
-  <circle cx="100" cy="100" r="91" fill="url(#face)"></circle>
-  <circle cx="100" cy="100" r="91" fill="url(#gloss)"></circle>
-  <g id="marks"></g>
-  <g class="cal">
-    <rect x="78" y="52" width="44" height="32" rx="6.5" fill="#ffffff" stroke="#d6d9ff" stroke-width="0.5"></rect>
-    <path d="M78 61 V58.5 A6.5 6.5 0 0 1 84.5 52 H115.5 A6.5 6.5 0 0 1 122 58.5 V61 Z" fill="#1e1b4b"></path>
-    <rect x="89.4" y="49.6" width="2" height="4.6" rx="1" fill="#1e1b4b" stroke="#ffffff" stroke-width="0.45"></rect>
-    <rect x="108.6" y="49.6" width="2" height="4.6" rx="1" fill="#1e1b4b" stroke="#ffffff" stroke-width="0.45"></rect>
-    <text class="cal-m" id="dm" x="100" y="56.7">DEC</text>
-    <text class="cal-d" id="dn" x="100" y="73.6">13</text>
-    <text class="cal-w" id="wd" x="100" y="79.8">SUNDAY</text>
-  </g>
-  <g class="hands">
-    <line id="hourHand" x1="100" y1="106" x2="100" y2="58" stroke="#1e1b4b" stroke-width="5" stroke-linecap="round"></line>
-    <line id="minHand" x1="100" y1="108" x2="100" y2="32" stroke="#1e1b4b" stroke-width="3.4" stroke-linecap="round"></line>
-    <g id="secHand">
-      <line x1="100" y1="116" x2="100" y2="22" stroke="#ff6b4a" stroke-width="1.5" stroke-linecap="round"></line>
-      <circle cx="100" cy="116" r="2.2" fill="#ff6b4a"></circle>
-    </g>
-    <circle cx="100" cy="100" r="4.6" fill="#1e1b4b"></circle>
-    <circle cx="100" cy="100" r="2.1" fill="#ff6b4a"></circle>
-  </g>
-  <g id="pill">
-    <rect id="pillBox" x="58" y="121" width="84" height="29" rx="14.5" fill="url(#pillg)" stroke="#ffffff" stroke-opacity="0.2" stroke-width="0.6"></rect>
-    <rect id="pillSep" x="110" y="128" width="0.7" height="15" rx="0.35" fill="#ffffff" fill-opacity="0.22"></rect>
-    <text class="pill-t" id="digital" x="68" y="135.5">00:00</text>
-    <text class="pill-s" id="secs" x="115" y="132.4">00</text>
-    <text class="pill-ap" id="ap" x="115" y="141.4">AM</text>
-  </g>
-</svg>
+<div class="stage" id="stage">
+<main class="panel" id="panel" role="timer" aria-live="off">
+  <div class="head">
+    <div class="hello"><i></i><span id="hi">Good evening</span></div>
+    <div class="wx" id="wx" hidden><b id="wxt">--</b><span id="wxc"></span></div>
+  </div>
+  <div class="row">
+    <div class="unit"><div class="flip" id="fh"></div></div>
+    <div class="colon"><i></i><i></i></div>
+    <div class="unit"><div class="flip" id="fm"></div></div>
+    <div class="colon"><i></i><i></i></div>
+    <div class="unit sec"><div class="ap" id="ap">AM</div><div class="flip secs" id="fs"></div></div>
+  </div>
+  <div class="bar"><i id="barf"></i></div>
+  <div class="date" id="date"><b>Sunday</b>13 December 2026</div>
+</main>
+</div>
 
 <script>
 (function () {
   var TZ = "Asia/Dhaka";
-  var NS = "http://www.w3.org/2000/svg";
   var $ = function (id) { return document.getElementById(id); };
   var p2 = function (n) { return n < 10 ? "0" + n : "" + n; };
   var q = new URLSearchParams(location.search);
 
-  // Optional settings from the link: ?bg=191919 fills the page colour, ?h=24 shows 24-hour digital time.
+  // Optional settings from the link: ?bg=191919 fills the page colour, ?h=24 shows 24-hour time.
   var bgParam = q.get("bg");
   try { if (bgParam && /^[0-9a-fA-F]{3,8}$/.test(bgParam)) document.documentElement.style.background = "#" + bgParam; } catch (e) {}
   var h24 = q.get("h") === "24";
 
-  // Minute ticks, hour ticks and the four big numerals.
-  var marks = $("marks");
-  function el(name, attrs) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
-  for (var i = 0; i < 60; i++) {
-    var a = i * 6 * Math.PI / 180, big = i % 5 === 0;
-    var r1 = 86.5, r2 = big ? 78.5 : 82.5;
-    marks.appendChild(el("line", {
-      x1: 100 + r1 * Math.sin(a), y1: 100 - r1 * Math.cos(a), x2: 100 + r2 * Math.sin(a), y2: 100 - r2 * Math.cos(a),
-      stroke: big ? "#1e1b4b" : "#8f93c4", "stroke-width": big ? 2 : 0.9, "stroke-linecap": "round"
-    }));
+  function Flip(root) {
+    root.innerHTML =
+      '<div class="half up"><span></span></div>' +
+      '<div class="half down"><span></span></div>' +
+      '<div class="half fall"><span></span></div>' +
+      '<div class="half rise"><span></span></div>';
+    this.root = root; this.val = null;
+    var n = function (c) { return root.querySelector("." + c + " span"); };
+    this.up = n("up"); this.down = n("down"); this.fall = n("fall"); this.rise = n("rise");
   }
-  [[12, 0], [3, 90], [6, 180], [9, 270]].forEach(function (n) {
-    var a = n[1] * Math.PI / 180, t = el("text", { class: "num", x: 100 + 66 * Math.sin(a), y: 100 - 66 * Math.cos(a), "font-size": 17 });
-    t.textContent = n[0]; marks.appendChild(t);
-  });
+  Flip.prototype.set = function (v) {
+    if (v === this.val) return;
+    this.val = v;
+    this.up.textContent = this.down.textContent = this.fall.textContent = this.rise.textContent = v;
+  };
 
+
+  var fh = new Flip($("fh")), fm = new Flip($("fm")), fs = new Flip($("fs"));
   var fmt = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TZ, hourCycle: "h23", weekday: "long", day: "numeric", month: "short",
+    timeZone: TZ, hourCycle: "h23", weekday: "long", day: "numeric", month: "long", year: "numeric",
     hour: "2-digit", minute: "2-digit", second: "2-digit"
   });
-  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Centre the pill and size it to the width of its text once the font is in.
-  function layoutPill() {
-    var t = $("digital"), sx = $("secs"), ap = $("ap");
-    var tw = t.getBBox().width, rw = Math.max(sx.getBBox().width, ap.getBBox().width);
-    var pad = 10, gap = 7, total = pad + tw + gap + 0.7 + gap + rw + pad, x0 = 100 - total / 2;
-    $("pillBox").setAttribute("x", x0); $("pillBox").setAttribute("width", total);
-    t.setAttribute("x", x0 + pad);
-    var sepX = x0 + pad + tw + gap;
-    $("pillSep").setAttribute("x", sepX);
-    sx.setAttribute("x", sepX + 0.7 + gap); ap.setAttribute("x", sepX + 0.7 + gap);
+
+  var WX = {0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",56:"Drizzle",57:"Drizzle",61:"Rain",63:"Rain",65:"Heavy rain",66:"Rain",67:"Rain",71:"Snow",73:"Snow",75:"Snow",77:"Snow",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow",86:"Snow",95:"Thunderstorm",96:"Thunderstorm",99:"Thunderstorm"};
+  function weather() {
+    try {
+      fetch("https://api.open-meteo.com/v1/forecast?latitude=23.8103&longitude=90.4125&current=temperature_2m,weather_code&timezone=Asia%2FDhaka")
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var c = d.current;
+          $("wxt").textContent = Math.round(c.temperature_2m) + "\u00B0C";
+          $("wxc").textContent = WX[c.weather_code] || "";
+          $("wx").hidden = false;
+        })
+        .catch(function () {});
+    } catch (e) {}
   }
+  weather(); setInterval(weather, 900000);
 
-  function frame() {
-    var d = new Date();
-    var p = fmt.formatToParts(d).reduce(function (a, x) { a[x.type] = x.value; return a; }, {});
-    var h = +p.hour, m = +p.minute, s = +p.second + (still ? 0 : d.getMilliseconds() / 1000);
-    var sd = s * 6, md = (m + s / 60) * 6, hd = ((h % 12) + m / 60 + s / 3600) * 30;
-    $("secHand").setAttribute("transform", "rotate(" + sd.toFixed(2) + " 100 100)");
-    $("minHand").setAttribute("transform", "rotate(" + md.toFixed(2) + " 100 100)");
-    $("hourHand").setAttribute("transform", "rotate(" + hd.toFixed(2) + " 100 100)");
-    var hh = h24 ? h : (h % 12 || 12);
-    var tt = p2(hh) + ":" + p2(m), ss = p2(Math.floor(s));
-    if ($("digital").textContent !== tt) $("digital").textContent = tt;
-    if ($("secs").textContent !== ss) $("secs").textContent = ss;
+  function tick() {
+    var p = fmt.formatToParts(new Date()).reduce(function (a, x) { a[x.type] = x.value; return a; }, {});
+    var h = +p.hour;
+    fh.set(p2(h24 ? h : (h % 12 || 12)));
+    fm.set(p.minute);
+    fs.set(p.second);
+    var g = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night";
+    if ($("hi").textContent !== g) $("hi").textContent = g;
+    var bf = $("barf"), pct = (+p.second + 1) / 60 * 100;
+    if (+p.second === 0) { bf.style.transition = "none"; bf.style.width = "0%"; void bf.offsetWidth; bf.style.transition = ""; }
+    bf.style.width = pct + "%";
     $("ap").textContent = h24 ? "24H" : (h >= 12 ? "PM" : "AM");
-    $("wd").textContent = p.weekday.toUpperCase();
-    $("dn").textContent = p.day;
-    $("dm").textContent = p.month.toUpperCase();
-    if (!still) requestAnimationFrame(frame);
+    $("date").innerHTML = "<b>" + p.weekday + "</b>" + p.day + " " + p.month + " " + p.year;
   }
-  frame();
-  layoutPill();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutPill);
-  if (still) setInterval(frame, 1000);
+
+  // Scale the whole clock to fit the frame it is shown in.
+  function fit() {
+    var cs = getComputedStyle(document.body), panel = $("panel"), W = 610, H = panel.offsetHeight;
+    var aw = document.documentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var ah = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var sc = Math.min(aw / W, ah / H, 1.6);
+    if (!(sc > 0)) sc = 1;
+    panel.style.transform = "scale(" + sc + ")";
+    $("stage").style.width = (W * sc) + "px";
+    $("stage").style.height = (H * sc) + "px";
+  }
+  window.addEventListener("resize", fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  tick(); fit();
+  setInterval(tick, 200);
+  setInterval(fit, 1500);
 })();
 </script>
 </body>
